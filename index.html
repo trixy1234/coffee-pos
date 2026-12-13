@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Coffee shop POS</title>
+<meta name="theme-color" content="#3a2218">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Coffee POS">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#16100c);--ink:light-dark(#22140d,#f4ece4);--mute:light-dark(#6f5d52,#b9a899);
+--esp:#3a2218;--sand:light-dark(#f2e9df,#2a1d16);--line:light-dark(#e4d6c8,#3d2c22);--acc:#e2532d;--ok:light-dark(#1f7a4d,#5fd39a);--bad:light-dark(#c0321a,#ff8a70);
+--coffee:light-dark(#f0e0d0,#3a271c);--snack:light-dark(#fde3c8,#43301b);--drink:light-dark(#dcecf7,#1c2c38);--argile:light-dark(#eadff5,#2e2338);--other:light-dark(#ececec,#2a2a2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overflow-x:clip;padding-bottom:84px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 14px;background:var(--sand);font-weight:500}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:#fff;font-weight:700}
+button.dark{background:var(--esp);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+input,select{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);width:100%}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+h1,h2,h3{margin:0;line-height:1.1}
+header{background:var(--esp);color:#fff;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top));display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header h1{font-size:19px;font-weight:800;flex:1;white-space:nowrap}
+.chip{background:#ffffff1f;color:#fff;border-radius:999px;min-height:36px;padding:0 12px;font-size:14px}
+.badge{font-size:13px;color:#f3d9c9}
+main{max-width:1240px;margin:0 auto;padding:16px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border-radius:0;min-height:62px;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--mute);padding:0 2px}
+nav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+nav button.on{color:var(--acc);font-weight:700}
+.sell{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+@media(max-width:820px){.sell{grid-template-columns:minmax(0,1fr)}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.tile{position:relative;text-align:left;min-height:108px;padding:12px;border-radius:16px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;background:var(--other)}
+.tile b{padding-right:26px;font-size:17px;line-height:1.15;font-weight:700}
+.tile .p{font-size:20px;font-weight:800}
+.tile .l{font-size:13px;color:var(--mute)}
+.tile .q{position:absolute;top:8px;right:8px;background:var(--acc);color:#fff;border-radius:999px;min-width:28px;height:28px;display:grid;place-items:center;font-weight:800}
+.tile .s{font-size:12px;color:var(--mute)}.tile .s.low{color:var(--bad);font-weight:700}
+.coffee{background:var(--coffee)}.snack{background:var(--snack)}.drink{background:var(--drink)}.argile{background:var(--argile)}
+.cart{background:var(--sand);border-radius:18px;padding:14px;position:sticky;top:72px}
+@media(max-width:820px){.cart{position:static}.paybar{display:flex}body{padding-bottom:150px}}
+.paybar{display:none;position:fixed;left:0;right:0;bottom:calc(62px + env(safe-area-inset-bottom));background:var(--esp);color:#fff;padding:8px 12px 8px 16px;gap:10px;align-items:center;z-index:6}
+.paybar b{font-size:22px}.paybar span{font-size:13px;opacity:.8}
+@media(min-width:821px){.paybar{display:none!important}}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row>.grow{flex:1}
+.cl{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.cl .n{flex:1}.cl button{min-height:36px;min-width:36px;padding:0}
+.tot{font-size:30px;font-weight:800;line-height:1.1}
+.mute{color:var(--mute);font-size:14px}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.big{font-size:34px;font-weight:800;line-height:1.05}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.kpis div{background:var(--sand);border-radius:14px;padding:12px}
+.kpis b{display:block;font-size:26px;font-weight:800}
+.good{color:var(--ok)}.warn{color:var(--bad)}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}th{font-weight:500;color:var(--mute);font-size:13px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.seg button.on{background:var(--esp);color:#fff}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.quick button{min-height:40px;padding:0 12px;font-size:14px}
+#sheetWrap{position:fixed;inset:0;background:#0008;display:none;z-index:20;align-items:flex-end;justify-content:center}
+#sheetWrap.open{display:flex}
+#sheet{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px 24px}
+@media(min-width:700px){#sheetWrap{align-items:center}#sheet{border-radius:20px}}
+#toast{position:fixed;left:50%;top:70px;pointer-events:none;transform:translateX(-50%);background:var(--esp);color:#fff;padding:10px 16px;border-radius:12px;display:none;z-index:30;max-width:90vw}
+.list .it{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.list .it .grow{flex:1}
+.dayrow{display:grid;grid-template-columns:90px minmax(0,1fr) 70px;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.dayrow .bar{height:16px;position:relative}.dayrow .bar s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.hr{height:1px;background:var(--line);margin:12px 0}
+.scroll{overflow-x:auto}
+.tbar{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px}
+.tbar button{flex:none;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;line-height:1.15;min-width:84px;border:2px solid transparent}
+.tbar button small{font-size:12px;color:var(--acc);font-weight:700}
+.tbar button.open{border-color:var(--acc)}
+.tbar button.on{background:var(--esp);color:#fff}.tbar button.on small{color:#ffc2ad}
+.pt input{min-width:70px;text-align:right}.pt td{vertical-align:middle}
+.empty{grid-column:1/-1;padding:30px;text-align:center;color:var(--mute);border:2px dashed var(--line);border-radius:16px}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Coffee shop POS</h1>
+  <button class="chip" id="rateBtn">Rate …</button>
+  <span class="badge" id="sync">Starting…</span>
+</header>
+<main id="main"><p class="mute">Loading…</p></main>
+<nav id="nav"></nav>
+<div id="sheetWrap"><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem('pos.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('pos.'+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem('pos.'+k)}catch(e){}}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const daysBack=n=>{const a=[];for(let i=n-1;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);a.push(dayKey(d))}return a};
+const num=v=>{const x=parseFloat(String(v).replace(/,/g,''));return isFinite(x)?x:0};
+let dev=LS.get('dev');if(!dev){dev='d'+uid();LS.set('dev',dev)}
+const DEF={rate:89500,round:5000,daily:43,tabLimit:20,tables:6};
+const CATS={coffee:'Coffee',argile:'Argile',snack:'Snacks',drink:'Drinks',other:'Other'};
+/* All shop data lives in one local store (path -> document), mirrored to the Google Sheet. */
+let store=LS.get('store',{});
+let outbox=LS.get('outbox',[]);
+let cfg=LS.get('cfg',null);
+let since=LS.get('since',0);
+const S={settings:{...DEF},products:{},customers:{},tables:{},cur:LS.get('cur','counter'),day:dayKey(),others:{},mine:null,count:null,cart:{},view:'sell',rep:'today',lastOk:0,syncErr:''};
+const myPath=()=>`days/${S.day}/sales/${dev}`;
+const coll=p=>{const o={};for(const k in store){const s=k.split('/');if(s.length===2&&s[0]===p&&store[k])o[s[1]]=clone(store[k])}return o};
+const dayDocs=d=>Object.keys(store).filter(k=>k.startsWith(`days/${d}/sales/`)).map(k=>store[k]).filter(Boolean);
+function derive(){
+  S.settings={...DEF,...(store['shop/settings']||{})};
+  S.products=coll('products');S.customers=coll('customers');S.tables=coll('tables');
+  S.mine=store[myPath()]?clone(store[myPath()]):null;
+  const o={};for(const k in store){const m=k.match(/^days\/([^/]+)\/sales\/([^/]+)$/);if(m&&m[1]===S.day&&m[2]!==dev)o[m[2]]=store[k]}S.others=o;
+  S.count=store['counts/'+S.day]?clone(store['counts/'+S.day]):null;
+}
+let storeT=null;
+function saveStore(){clearTimeout(storeT);storeT=setTimeout(()=>LS.set('store',store),300)}
+window.addEventListener('pagehide',()=>LS.set('store',store));
+function put(path,data){if(data==null)delete store[path];else store[path]=clone(data);LS.set('store',store);derive();queue(path,data)}
+
+const r2=x=>Math.round(x*100)/100;
+const fU=x=>{x=r2(x);return (x<0?'-$':'$')+Math.abs(x).toFixed(2).replace(/\.00$/,'')};
+const fL=x=>Math.round(x).toLocaleString('en-US')+' LL';
+const toL=u=>{const st=num(S.settings.round)||1000;return Math.round(u*num(S.settings.rate)/st)*st};
+const lToU=l=>num(S.settings.rate)?l/num(S.settings.rate):0;
+
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)}
+function syncText(){const n=outbox.length;
+  if(!cfg)return 'This device only';
+  if(S.syncErr==='bad_key')return 'Wrong PIN';
+  if(n)return n+' waiting to sync';
+  return Date.now()-S.lastOk<60000?'Synced':'Offline · saving here'}
+function syncBadge(){$('#sync').textContent=syncText()}
+
+/* ---------- sync with the Google Sheet ---------- */
+function queue(path,data){outbox=outbox.filter(o=>o.path!==path);outbox.push({path,op:data==null?'del':'set',data:data==null?null:clone(data)});LS.set('outbox',outbox);syncBadge();clearTimeout(queue.t);queue.t=setTimeout(sync,400)}
+const pending=p=>outbox.some(o=>o.path===p);
+const daysFrom=()=>daysBack(35)[0];
+let syncing=false,again=false;
+async function call(body){
+  const r=await fetch(cfg.url,{method:'POST',body:JSON.stringify({key:cfg.key,...body}),redirect:'follow'});
+  const j=await r.json();if(!j.ok){const e=new Error(j.error||'error');e.code=j.error;throw e}return j}
+async function sync(){
+  if(!cfg)return;if(syncing){again=true;return}syncing=true;
+  try{
+    const sent=outbox.slice();
+    const j=await call({ops:sent.map(o=>({path:o.path,op:o.op,data:o.data})),since,daysFrom:daysFrom()});
+    outbox=outbox.filter(o=>!sent.includes(o));LS.set('outbox',outbox);
+    applyRemote(j.docs||[]);since=j.now;LS.set('since',since);S.lastOk=Date.now();S.syncErr='';
+  }catch(e){S.syncErr=e.code||'net';if(e.code==='bad_key')toast('The PIN does not match the sheet. Check Setup.')}
+  syncing=false;syncBadge();if(again){again=false;sync()}
+}
+function applyRemote(docs){
+  let changed=false;
+  for(const d of docs){if(pending(d.path))continue;
+    if(d.data==null){if(d.path in store){delete store[d.path];changed=true}}
+    else if(JSON.stringify(store[d.path])!==JSON.stringify(d.data)){store[d.path]=d.data;changed=true}}
+  // keep only ~40 days of sales on the device
+  const old=daysBack(40)[0];for(const k of Object.keys(store)){const m=k.match(/^(?:days|counts)\/(\d{4}-\d\d-\d\d)/);if(m&&m[1]<old&&!pending(k)){delete store[k];changed=true}}
+  if(changed){saveStore();derive();render()}
+}
+setInterval(()=>{if(document.visibilityState==='visible')sync()},10000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
+window.addEventListener('online',sync);
+setInterval(()=>{const d=dayKey();if(d!==S.day){S.day=d;derive();render()}},30000);
+
+function saveMine(){put(myPath(),S.mine)}
+function ensureMine(){if(!S.mine)S.mine={day:S.day,dev,sales:[],pays:[],outs:[]};S.mine.sales||=[];S.mine.pays||=[];S.mine.outs||=[]}
+function saveProduct(p){put('products/'+p.id,p)}
+function saveCustomer(c){put('customers/'+c.id,c)}
+function saveTable(t){put('tables/'+t.id,t)}
+function saveSettings(){put('shop/settings',S.settings)}
+
+/* ---------- connect a device to the sheet ---------- */
+async function tryConnect(url,key){
+  url=String(url||'').trim();key=String(key||'').trim();
+  if(!/^https:\/\/script\.google(usercontent)?\.com\/|^http:\/\/localhost:/.test(url))return 'That link does not look right. It should start with https://script.google.com/';
+  if(!key)return 'Type the shop PIN.';
+  const old=cfg;cfg={url,key};
+  try{await call({ops:[],since:0,daysFrom:daysFrom()})}catch(e){cfg=old;return e.code==='bad_key'?'Wrong PIN. Use the same PIN you typed in the script.':'Could not reach the sheet. Check the link and the internet.'}
+  LS.set('cfg',cfg);since=0;LS.set('since',0);
+  // anything made on this device before connecting goes up to the sheet
+  if(!old)for(const k in store)if(!pending(k))outbox.push({path:k,op:'set',data:clone(store[k])});
+  LS.set('outbox',outbox);await sync();return '';
+}
+const setupLink=()=>location.href.split('#')[0]+'#join='+encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(cfg)))));
+async function joinFromHash(){
+  const m=location.hash.match(/^#join=(.+)$/);if(!m)return;history.replaceState(null,'',location.pathname+location.search);
+  try{const c=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1])))));toast('Connecting to the shop sheet…');const err=await tryConnect(c.url,c.key);toast(err||'Connected. This device now shares the shop data.');render()}catch(e){toast('That setup link is broken.')}
+}
+
+/* ---------- helpers ---------- */
+const prods=()=>Object.values(S.products).filter(p=>p&&p.name).sort((a,b)=>(num(a.order)-num(b.order))||a.name.localeCompare(b.name));
+const todayDocs=()=>[...Object.values(S.others),...(S.mine?[S.mine]:[])];
+const bal=c=>r2((c.log||[]).reduce((s,e)=>s+(e.t==='buy'?num(e.u):-num(e.u)),0));
+const tableList=()=>{const n=Math.max(0,Math.min(40,num(S.settings.tables)));const a=[];for(let i=1;i<=n;i++)a.push('t'+i);return a};
+const tName=id=>id==='counter'?'Counter':(S.tables[id]?.name||'Table '+id.slice(1));
+const curItems=()=>S.cur==='counter'?S.cart:(S.tables[S.cur]?.items||{});
+function setItems(o){for(const k in o)if(!(o[k]>0))delete o[k];
+  if(S.cur==='counter'){S.cart=o;return}
+  const t=clone(S.tables[S.cur]||{id:S.cur,name:tName(S.cur)});t.items=o;t.opened=Object.keys(o).length?(t.opened||Date.now()):null;saveTable(t)}
+const itemsTotal=o=>r2(Object.entries(o||{}).reduce((s,[id,q])=>s+num(S.products[id]?.price)*q,0));
+const cartLines=()=>Object.entries(curItems()).map(([id,q])=>({p:S.products[id],q})).filter(x=>x.p&&x.q>0);
+const cartTotal=()=>r2(cartLines().reduce((s,x)=>s+num(x.p.price)*x.q,0));
+const tm=ts=>new Date(ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+const MNAME={usd:'Cash $',lbp:'Cash LL',whish:'Whish',tab:'Tab'};
+
+/* ---------- render ---------- */
+const ICON={sell:'<path d="M4 7h16l-1.5 11h-13z"/><path d="M9 7a3 3 0 0 1 6 0"/>',tabs:'<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M17 8v6M14 11h6"/>',stock:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',close:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',report:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',setup:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>'};
+const VIEWS=[['sell','Sell'],['tabs','Tabs'],['stock','Stock'],['close','Close day'],['report','Report'],['setup','Setup']];
+function renderNav(){$('#nav').innerHTML=VIEWS.map(([k,n])=>`<button data-view="${k}" class="${S.view===k?'on':''}"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${n}</button>`).join('')}
+let pendingRender=false;
+function render(){
+  $('#rateBtn').textContent='$1 = '+num(S.settings.rate).toLocaleString('en-US')+' LL';
+  syncBadge();
+  const a=document.activeElement;if(a&&$('#main').contains(a)&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)){pendingRender=true;return}
+  pendingRender=false;renderNav();
+  $('#main').innerHTML=({sell:vSell,tabs:vTabs,stock:vStock,close:vClose,report:vReport,setup:vSetup})[S.view]();
+  if(S.view==='report')loadReport();
+}
+document.addEventListener('focusout',()=>setTimeout(()=>{if(pendingRender)render()},50));
+
+function vSell(){
+  if(S.cur!=='counter'&&!tableList().includes(S.cur))S.cur='counter';
+  const ps=prods().filter(p=>p.active!==false);
+  const items=curItems();
+  const chips=`<div class="tbar">${['counter',...tableList()].map(id=>{const t=id==='counter'?itemsTotal(S.cart):itemsTotal(S.tables[id]?.items);const open=t>0;
+    return `<button data-tb="${id}" class="${S.cur===id?'on':''} ${open?'open':''}">${esc(tName(id))}${open?`<small>${fU(t)}${id!=='counter'&&S.tables[id]?.opened?' · '+tm(S.tables[id].opened):''}</small>`:''}</button>`}).join('')}</div>`;
+  const tiles=ps.length?ps.map(p=>{const q=items[p.id]||0;const tr=p.stock!=null&&p.stock!=='';const low=tr&&num(p.stock)<=num(p.low||0);
+    return `<button class="tile ${esc(CATS[p.cat]?p.cat:'other')}" data-add="${esc(p.id)}">${q?`<span class="q">${q}</span>`:''}<b>${esc(p.name)}</b><span><span class="p">${fU(num(p.price))}</span><br><span class="l">${fL(toL(num(p.price)))}</span>${tr?`<br><span class="s ${low?'low':''}">${num(p.stock)} left</span>`:''}</span></button>`}).join('')
+    :`<div class="empty">${cfg&&!S.lastOk?'Loading your menu from the sheet…':'No items yet. <br><br><button class="pri" data-act="starter">Load a starter menu</button><br><br>or add your own items in <b>Setup</b>.'}</div>`;
+  const lines=cartLines(),tot=cartTotal();
+  const cart=`<div class="cart"><div class="row"><h2 class="grow" style="font-size:18px">${S.cur==='counter'?'Counter order':esc(tName(S.cur))}</h2>${lines.length?`<button data-act="clear">${S.cur==='counter'?'Clear':'Empty table'}</button>`:''}</div>
+   ${lines.length?lines.map(x=>`<div class="cl"><span class="n">${esc(x.p.name)}<br><span class="mute">${fU(num(x.p.price)*x.q)}</span></span><button data-dec="${esc(x.p.id)}" aria-label="One less">−</button><b>${x.q}</b><button data-add="${esc(x.p.id)}" aria-label="One more">+</button></div>`).join(''):(S.cur==='counter'?'<p class="mute">Tap items to add them.</p>':'<p class="mute">Table is free. Tap items to add them; they stay on the table until it pays.</p>')}
+   <div style="margin:12px 0"><div class="tot">${fU(tot)}</div><div class="mute" style="font-size:17px">${fL(toL(tot))}</div></div>
+   <button class="pri" style="width:100%;min-height:56px;font-size:19px" data-act="pay" ${lines.length?'':'disabled'}>${S.cur==='counter'?'Pay':'Pay and free the table'}</button></div>`;
+  const sales=todayDocs().flatMap(d=>(d.sales||[]).map(s=>({...s,own:d.dev===dev}))).sort((a,b)=>b.ts-a.ts);
+  const sum=r2(sales.reduce((s,x)=>s+num(x.tot),0));
+  const recent=`<div class="card" style="margin-top:16px"><div class="row"><h3 class="grow">Today: ${sales.length} sales · ${fU(sum)}</h3></div>
+   ${sales.slice(0,12).map(s=>`<div class="cl"><span class="n">${tm(s.ts)} · ${esc(s.items.map(i=>i.q+'× '+i.n).join(', '))}<br><span class="mute">${s.tb?esc(s.tb)+' · ':''}${MNAME[s.m]||''}${s.cn?' · '+esc(s.cn):''}</span></span><b>${fU(num(s.tot))}</b>${s.own?`<button data-void="${esc(s.id)}" aria-label="Undo sale">Undo</button>`:''}</div>`).join('')||'<p class="mute">No sales yet today.</p>'}</div>`;
+  const bar=lines.length?`<div class="paybar"><div class="grow" style="flex:1"> <b>${fU(tot)}</b><br><span>${S.cur==='counter'?'':esc(tName(S.cur))+' · '}${fL(toL(tot))} · ${lines.reduce((a,x)=>a+x.q,0)} items</span></div><button class="pri" style="min-width:120px;min-height:50px;font-size:18px" data-act="pay">Pay</button></div>`:'';
+  return `${chips}<div class="sell"><div><div class="grid">${tiles}</div><p style="margin-top:10px"><button data-view="setup">Change prices</button></p></div><div>${cart}${recent}</div></div>${bar}`;
+}
+
+function vTabs(){
+  const cs=Object.values(S.customers).filter(c=>c&&c.name).map(c=>({...c,b:bal(c)})).sort((a,b)=>b.b-a.b||a.name.localeCompare(b.name));
+  const owed=r2(cs.reduce((s,c)=>s+Math.max(0,c.b),0));
+  return `<div class="row"><h2 class="grow" style="font-size:28px">Friends' tabs</h2><button class="pri" data-act="newcust">+ Add friend</button></div>
+  <div class="kpis"><div>Owed to the shop<b>${fU(owed)}</b><span class="mute">${fL(toL(owed))}</span></div><div>People with a tab<b>${cs.filter(c=>c.b>0).length}</b></div><div>Over their limit<b class="${cs.some(c=>c.b>num(c.limit))?'warn':''}">${cs.filter(c=>c.b>num(c.limit)).length}</b></div></div>
+  <div class="list">${cs.map(c=>{const pct=Math.min(100,num(c.limit)?c.b/num(c.limit)*100:0);const over=c.b>num(c.limit);
+    return `<div class="it"><div class="grow"><b>${esc(c.name)}</b> <span class="mute">limit ${fU(num(c.limit))}</span><div class="bar" style="margin-top:6px"><i style="width:${pct}%;${over?'background:var(--bad)':''}"></i></div></div><div style="text-align:right"><b class="${over?'warn':''}">${fU(c.b)}</b><br><span class="mute">${fL(toL(c.b))}</span></div><button data-cust="${esc(c.id)}">Open</button></div>`}).join('')||'<div class="empty">No tabs yet. Add a friend, or pick "Tab" when they pay.</div>'}</div>
+  <p class="mute">Rule of thumb: keep limits small, and ask for payback every week.</p>`;
+}
+
+function vStock(){
+  const ps=prods();
+  return `<h2 style="font-size:28px">Stock</h2><p class="mute">Each sale takes 1 off. Add deliveries when they come. Items marked red are running low.</p>
+  <div class="list">${ps.map(p=>{const tr=p.stock!=null&&p.stock!=='';const low=tr&&num(p.stock)<=num(p.low||0);
+    return `<div class="it"><div class="grow"><b>${esc(p.name)}</b><br><span class="mute">${tr?'alert at '+num(p.low||0):'not counted'}</span></div>${tr?`<b class="${low?'warn':''}" style="font-size:24px;min-width:48px;text-align:right">${num(p.stock)}</b><button data-sadj="${esc(p.id)}" data-n="-1" aria-label="One less">−1</button><button data-deliv="${esc(p.id)}">+ Add</button>`:`<button data-deliv="${esc(p.id)}">Start counting</button>`}</div>`}).join('')||'<div class="empty">Add items in Setup first.</div>'}</div>`;
+}
+
+function dayTotals(docs){
+  const T={inU:0,inL:0,chU:0,chL:0,outU:0,outL:0,whish:0,tab:0,sales:0,n:0,payCashU:0,payCashL:0,payWhish:0};
+  for(const d of docs){for(const s of d.sales||[]){T.n++;T.sales+=num(s.tot);T.inU+=num(s.inU);T.inL+=num(s.inL);T.chU+=num(s.chU);T.chL+=num(s.chL);if(s.m==='whish')T.whish+=num(s.tot);if(s.m==='tab')T.tab+=num(s.tot)}
+    for(const p of d.pays||[]){T.payCashU+=num(p.inU);T.payCashL+=num(p.inL);if(p.m==='whish')T.payWhish+=num(p.u)}
+    for(const o of d.outs||[]){if(o.cur==='lbp')T.outL+=num(o.a);else T.outU+=num(o.a)}}
+  return T;
+}
+function vClose(){
+  const T=dayTotals(todayDocs()),c=S.count||{};
+  const openU=num(c.openU),openL=num(c.openL);
+  const expU=r2(openU+T.inU+T.payCashU-T.chU-T.outU),expL=Math.round(openL+T.inL+T.payCashL-T.chL-T.outL);
+  const has=c.cntU!=null&&c.cntU!=='';
+  const dU=has?r2(num(c.cntU)-expU):null,dL=has?Math.round(num(c.cntL)-expL):null;
+  const diff=(d,f)=>d==null?'':`<b class="${Math.abs(d)<0.01?'good':'warn'}">${d>0?'+':''}${f(d)}</b>`;
+  const outs=todayDocs().flatMap(d=>d.outs||[]);
+  return `<h2 style="font-size:28px">Close the day · ${esc(S.day)}</h2>
+  <div class="kpis"><div>Sales today<b>${fU(T.sales)}</b><span class="mute">${T.n} sales</span></div><div>Whish today<b>${fU(T.whish+T.payWhish)}</b><span class="mute">check in the Whish app</span></div><div>Put on tabs<b>${fU(T.tab)}</b><span class="mute">not in the drawer</span></div></div>
+  <div class="scroll card"><table><tr><th></th><th>Dollars</th><th>Lira</th></tr>
+   <tr><td>Start cash in drawer</td><td><input id="openU" inputmode="decimal" value="${esc(c.openU??'')}" placeholder="0" style="text-align:right"></td><td><input id="openL" inputmode="numeric" value="${esc(c.openL??'')}" placeholder="0" style="text-align:right"></td></tr>
+   <tr><td>+ Cash taken in sales</td><td>${fU(T.inU)}</td><td>${fL(T.inL)}</td></tr>
+   <tr><td>+ Tab paybacks in cash</td><td>${fU(T.payCashU)}</td><td>${fL(T.payCashL)}</td></tr>
+   <tr><td>− Change given</td><td>${fU(T.chU)}</td><td>${fL(T.chL)}</td></tr>
+   <tr><td>− Cash taken out</td><td>${fU(T.outU)}</td><td>${fL(T.outL)}</td></tr>
+   <tr><td><b>Should be in drawer</b></td><td><b>${fU(expU)}</b></td><td><b>${fL(expL)}</b></td></tr>
+   <tr><td>You counted</td><td><input id="cntU" inputmode="decimal" value="${esc(c.cntU??'')}" placeholder="count $" style="text-align:right"></td><td><input id="cntL" inputmode="numeric" value="${esc(c.cntL??'')}" placeholder="count LL" style="text-align:right"></td></tr>
+   <tr><td>Difference</td><td>${diff(dU,fU)}</td><td>${diff(dL,fL)}</td></tr></table>
+   <div class="row" style="margin-top:12px"><button class="pri" data-act="savecount">Save count</button><button data-act="cashout">Take cash out</button><button data-act="copyday">Copy summary</button>${c.ts?`<span class="mute">Saved ${tm(c.ts)}</span>`:''}</div></div>
+  ${outs.length?`<div class="card"><h3>Cash taken out today</h3>${outs.map(o=>`<div class="cl"><span class="n">${tm(o.ts)} · ${esc(o.why||'')}</span><b>${o.cur==='lbp'?fL(num(o.a)):fU(num(o.a))}</b></div>`).join('')}</div>`:''}
+  <p class="mute">Count the drawer every night. A small difference is normal; a big one every day means something is wrong.</p>`;
+}
+
+function vReport(){
+  const tabs=[['today','Today'],['7','Last 7 days'],['30','Last 30 days']];
+  return `<div class="row"><h2 class="grow" style="font-size:28px">Sales and profit</h2></div>
+  <div class="row" style="margin:10px 0">${tabs.map(([k,n])=>`<button data-rep="${k}" class="${S.rep===k?'dark':''}">${n}</button>`).join('')}</div>
+  <div id="rep"><p class="mute">Adding it up…</p></div>`;
+}
+async function getDay(d){return d===S.day?todayDocs():dayDocs(d)}
+let repRun=0;
+async function loadReport(){
+  const run=++repRun;const days=S.rep==='today'?[S.day]:daysBack(num(S.rep));
+  const per=[];for(const d of days){per.push([d,await getDay(d)]);if(run!==repRun)return}
+  const items={},pay={usd:0,lbp:0,whish:0,tab:0};let sales=0,cost=0,n=0;const byDay=[];
+  for(const [d,docs] of per){let ds=0,dc=0;
+    for(const doc of docs)for(const s of doc.sales||[]){n++;pay[s.m]=(pay[s.m]||0)+num(s.tot);
+      for(const i of s.items||[]){const k=i.n;items[k]||={n:k,q:0,s:0,c:0};items[k].q+=num(i.q);items[k].s+=num(i.u)*num(i.q);items[k].c+=num(i.c)*num(i.q);ds+=num(i.u)*num(i.q);dc+=num(i.c)*num(i.q)}}
+    sales+=ds;cost+=dc;byDay.push([d,ds-dc])}
+  const profit=r2(sales-cost),need=num(S.settings.daily)*days.length,el=$('#rep');if(!el||run!==repRun)return;
+  const its=Object.values(items).sort((a,b)=>(b.s-b.c)-(a.s-a.c));
+  const mx=Math.max(num(S.settings.daily),...byDay.map(x=>x[1]),1);
+  el.innerHTML=`<div class="kpis"><div>Sales<b>${fU(sales)}</b><span class="mute">${n} sales</span></div><div>Cost of items<b>${fU(cost)}</b></div><div>Profit<b class="${profit>=need?'good':'warn'}">${fU(profit)}</b><span class="mute">need ${fU(need)} to cover rent, power, staff</span></div></div>
+  ${days.length>1?`<div class="card"><h3>Profit each day <span class="mute">(line = ${fU(num(S.settings.daily))} needed)</span></h3>${byDay.map(([d,p])=>`<div class="dayrow"><span>${new Date(d+'T12:00').toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'})}</span><div class="bar"><i style="width:${Math.max(0,p)/mx*100}%;${p>=num(S.settings.daily)?'background:var(--ok)':''}"></i><s style="left:${num(S.settings.daily)/mx*100}%"></s></div><b style="text-align:right">${fU(p)}</b></div>`).join('')}</div>`:''}
+  <div class="card scroll"><h3>Profit per item</h3><table><tr><th>Item</th><th>Sold</th><th>Sales</th><th>Profit</th></tr>${its.map(i=>`<tr><td>${esc(i.n)}</td><td>${i.q}</td><td>${fU(i.s)}</td><td><b>${fU(i.s-i.c)}</b></td></tr>`).join('')||'<tr><td colspan="4">No sales in this period.</td></tr>'}</table></div>
+  <div class="card"><h3>How people paid</h3>${Object.entries(pay).map(([m,v])=>`<div class="cl"><span class="n">${MNAME[m]||esc(m)}</span><b>${fU(v)}</b></div>`).join('')}</div>
+  <p class="mute">Profit = price minus the cost you set for each item. Set real costs in Setup to make this right.</p>`;
+}
+
+function connectForm(){return `<label for="cUrl">Sheet link (from Deploy in Apps Script)</label><input id="cUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+  <label for="cKey">Shop PIN</label><input id="cKey" inputmode="numeric" autocomplete="off"><p id="cErr" class="warn"></p><button class="pri" data-act="connect">Connect</button>`}
+function welcomeSheet(){openSheet(head('Welcome')+`<p>Connect this device to your shop's Google Sheet so all devices share the same sales. If you have a setup link from another device, just open that link instead.</p>${connectForm()}<div class="hr"></div><button data-act="x">Skip, use this device only for now</button>`)}
+const STARTER=[['Lebanese coffee',1,0.25,'coffee',null],['Nescafe',1,0.3,'coffee',null],['Argile',5,1.5,'argile',null],['Argile head change',2,0.5,'argile',null],['Chips',0.75,0.45,'snack',0],['Water',0.5,0.25,'drink',0],['Cake slice',1.5,0.7,'snack',0]];
+function vSetup(){
+  const s=S.settings;
+  return `<div class="row"><h2 class="grow" style="font-size:28px">Setup</h2><button class="pri" data-act="newprod">+ Add item</button></div>
+  <p class="mute">Type a new price or cost, then tap Save prices. Cost is what one costs you, so the app can work out profit.</p>
+  <div class="scroll card"><table class="pt"><tr><th>Item</th><th>Price $</th><th>Cost $</th><th>Profit</th><th></th></tr>${prods().map(p=>`<tr><td><b>${esc(p.name)}</b>${p.active===false?' <span class="mute">(hidden)</span>':''}<br><span class="mute">${fL(toL(num(p.price)))}</span></td><td><input data-pp="${esc(p.id)}" inputmode="decimal" value="${esc(p.price)}" aria-label="Price of ${esc(p.name)}"></td><td><input data-pc="${esc(p.id)}" inputmode="decimal" value="${esc(p.cost)}" aria-label="Cost of ${esc(p.name)}"></td><td data-pf="${esc(p.id)}">${fU(num(p.price)-num(p.cost))}</td><td><button data-prod="${esc(p.id)}">More</button></td></tr>`).join('')||'<tr><td colspan="5">No items yet.</td></tr>'}</table>
+  ${prods().length?'<button class="pri" style="margin-top:12px" data-act="saveprices">Save prices</button>':''}</div>
+  <div class="card" style="margin-top:16px"><h3>Shop settings</h3>
+   <label for="sRate">Dollar rate (LL for $1)</label><input id="sRate" inputmode="numeric" value="${esc(s.rate)}">
+   <label for="sRound">Round lira prices to</label><select id="sRound">${[1000,5000,10000].map(v=>`<option value="${v}" ${num(s.round)===v?'selected':''}>${v.toLocaleString('en-US')} LL</option>`).join('')}</select>
+   <label for="sDaily">Profit needed per day to cover rent, power and staff ($)</label><input id="sDaily" inputmode="decimal" value="${esc(s.daily)}">
+   <label for="sTables">Number of tables</label><input id="sTables" inputmode="numeric" value="${esc(s.tables)}">
+   <label for="sTab">Default tab limit for a new friend ($)</label><input id="sTab" inputmode="decimal" value="${esc(s.tabLimit)}">
+   <div class="row" style="margin-top:12px"><button class="pri" data-act="savesettings">Save settings</button></div></div>
+  <div class="card" style="margin-top:16px"><h3>Share data between devices</h3>
+   ${cfg?`<p>Connected to your Google Sheet. Status: <b>${esc(syncText())}</b>.</p>
+     <p class="mute">To add another phone or tablet: tap the button, send the link to that device (WhatsApp to yourself is fine), and open it there. Keep this link private, it opens your shop data.</p>
+     <div class="row"><button class="pri" data-act="copyjoin">Copy setup link</button><button data-act="syncnow">Sync now</button><button data-act="unlink">Disconnect this device</button></div>`
+   :`<p>Right now everything stays on this device only. Connect your Google Sheet so the phone and tablets share the same sales.</p>${connectForm()}`}</div>`;
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){$('#sheet').innerHTML=html;$('#sheetWrap').classList.add('open');const f=$('#sheet input,#sheet button');f&&f.focus()}
+function closeSheet(){$('#sheetWrap').classList.remove('open');$('#sheet').innerHTML='';if(pendingRender)render()}
+$('#sheetWrap').addEventListener('click',e=>{if(e.target.id==='sheetWrap')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+const head=t=>`<div class="row" style="margin-bottom:8px"><h2 class="grow" style="font-size:22px">${t}</h2><button data-act="x" aria-label="Close">✕</button></div>`;
+
+let pay=null;
+function paySheet(){
+  const tot=cartTotal(),totL=toL(tot);pay={m:pay?.m||'usd',chIn:pay?.chIn||'lbp',cid:pay?.cid||null,force:false};
+  const m=pay.m;let body='';
+  if(m==='usd')body=`<label for="got">Customer gave ($)</label><input id="got" inputmode="decimal" placeholder="${tot}"><div class="quick">${['exact',1,5,10,20,50,100].filter(v=>v==='exact'||v>=tot).map(v=>`<button data-got="${v==='exact'?tot:v}">${v==='exact'?'Exact':'$'+v}</button>`).join('')}</div>
+    <label>Give change in</label><div class="seg" style="grid-template-columns:1fr 1fr"><button data-chin="lbp" class="${pay.chIn==='lbp'?'on':''}">Lira</button><button data-chin="usd" class="${pay.chIn==='usd'?'on':''}">Dollars</button></div>`;
+  if(m==='lbp')body=`<label for="got">Customer gave (LL)</label><input id="got" inputmode="numeric" placeholder="${totL}"><div class="quick">${['exact',100000,200000,500000,1000000,2000000].filter(v=>v==='exact'||v>=totL).map(v=>`<button data-got="${v==='exact'?totL:v}">${v==='exact'?'Exact':(v/1000)+'k'}</button>`).join('')}</div>`;
+  if(m==='whish')body=`<p>Ask them to send <b>${fU(tot)}</b> (${fL(totL)}) on Whish, and check it arrived before you tap Done.</p>`;
+  if(m==='tab'){const cs=Object.values(S.customers).filter(c=>c&&c.name).sort((a,b)=>a.name.localeCompare(b.name));
+    body=`<label for="cust">Whose tab?</label><select id="cust"><option value="">Pick a friend…</option>${cs.map(c=>`<option value="${esc(c.id)}" ${pay.cid===c.id?'selected':''}>${esc(c.name)} (owes ${fU(bal(c))})</option>`).join('')}</select>
+    <label for="newc">Or new friend's name</label><input id="newc" placeholder="Name">`}
+  openSheet(head('Pay '+fU(tot))+`<div class="tot">${fU(tot)}</div><div class="mute" style="font-size:17px">${fL(totL)}</div><p class="mute" style="margin:4px 0 12px">${esc(cartLines().map(x=>x.q+'× '+x.p.name).join(', '))}</p>
+   <div class="seg">${Object.entries(MNAME).map(([k,n])=>`<button data-pm="${k}" class="${m===k?'on':''}">${n}</button>`).join('')}</div>${body}
+   <p id="chg" class="big" style="font-size:26px;margin:14px 0 4px"></p><p id="chg2" class="mute"></p>
+   <button class="pri" id="done" style="width:100%;min-height:56px;font-size:19px;margin-top:8px" data-act="done">Done</button>`);
+  payUpdate();
+}
+function payUpdate(){
+  const tot=cartTotal(),totL=toL(tot),m=pay.m,g=$('#got'),out=$('#chg'),o2=$('#chg2'),done=$('#done');if(!done)return;
+  out.textContent='';o2.textContent='';done.disabled=false;done.textContent='Done';
+  if(m==='usd'){const got=g.value===''?null:num(g.value);if(got==null){out.textContent='';return}const ch=r2(got-tot);
+    if(ch<0){out.innerHTML=`<span class="warn">Short ${fU(-ch)}</span>`;done.disabled=true;return}
+    out.textContent=ch===0?'No change':'Change: '+(pay.chIn==='lbp'?fL(toL(ch)):fU(ch));if(ch&&pay.chIn==='lbp')o2.textContent='= '+fU(ch)}
+  if(m==='lbp'){const got=g.value===''?null:num(g.value);if(got==null)return;const ch=got-totL;
+    if(ch<0){out.innerHTML=`<span class="warn">Short ${fL(-ch)}</span>`;done.disabled=true;return}out.textContent=ch===0?'No change':'Change: '+fL(ch)}
+  if(m==='tab'){const cid=$('#cust').value,nn=$('#newc').value.trim();
+    if(!cid&&!nn){done.disabled=true;o2.textContent='Pick who this is for.';return}
+    const c=cid?S.customers[cid]:null;const b=c?bal(c):0,lim=c?num(c.limit):num(S.settings.tabLimit);const after=r2(b+tot);
+    out.textContent=`Tab after: ${fU(after)}`;o2.textContent=`Limit ${fU(lim)}`;
+    if(after>lim){out.innerHTML=`<span class="warn">Over limit: ${esc(fU(after))} of ${esc(fU(lim))}</span>`;o2.textContent='Ask them to pay something first, or add anyway if you are sure.';done.textContent='Add anyway'}}
+}
+function completeSale(){
+  const tot=cartTotal(),totL=toL(tot),m=pay.m;const s={id:uid(),ts:Date.now(),m,tot,rate:num(S.settings.rate),items:cartLines().map(x=>({p:x.p.id,n:x.p.name,q:x.q,u:num(x.p.price),c:num(x.p.cost)})),inU:0,inL:0,chU:0,chL:0};
+  if(m==='usd'){const g=$('#got').value;const got=g===''?tot:num(g);const ch=r2(got-tot);s.inU=got;if(pay.chIn==='lbp')s.chL=toL(ch);else s.chU=ch}
+  if(m==='lbp'){const g=$('#got').value;const got=g===''?totL:num(g);s.inL=got;s.chL=got-totL}
+  if(S.cur!=='counter')s.tb=tName(S.cur);
+  if(m==='tab'){let cid=$('#cust').value;const nn=$('#newc').value.trim();
+    if(!cid){const c={id:'c'+uid(),name:nn,limit:num(S.settings.tabLimit),log:[]};S.customers[c.id]=c;cid=c.id}
+    const c=clone(S.customers[cid]);c.log=c.log||[];c.log.push({t:'buy',ts:s.ts,u:tot,id:s.id,note:s.items.map(i=>i.q+'× '+i.n).join(', ')});saveCustomer(c);s.cid=cid;s.cn=c.name}
+  ensureMine();S.mine.sales.push(s);saveMine();
+  for(const i of s.items){const p=S.products[i.p];if(p&&p.stock!=null&&p.stock!==''){const np=clone(p);np.stock=num(p.stock)-i.q;saveProduct(np)}}
+  setItems({});pay=null;closeSheet();render();toast((s.tb?s.tb+' paid ':'Sold ')+fU(tot)+(m==='tab'?' on '+s.cn+"'s tab":''));
+}
+function voidSale(id){
+  ensureMine();const s=S.mine.sales.find(x=>x.id===id);if(!s)return;
+  openSheet(head('Undo this sale?')+`<p>${tm(s.ts)} · ${esc(s.items.map(i=>i.q+'× '+i.n).join(', '))} · <b>${fU(num(s.tot))}</b> (${MNAME[s.m]})</p><p class="mute">Stock goes back${s.cid?' and it comes off the tab':''}.</p><div class="row"><button class="pri" data-confirmvoid="${esc(id)}">Yes, undo it</button><button data-act="x">Keep it</button></div>`);
+}
+function doVoid(id){
+  const s=S.mine.sales.find(x=>x.id===id);if(!s)return;S.mine.sales=S.mine.sales.filter(x=>x.id!==id);saveMine();
+  for(const i of s.items){const p=S.products[i.p];if(p&&p.stock!=null&&p.stock!==''){const np=clone(p);np.stock=num(p.stock)+num(i.q);saveProduct(np)}}
+  if(s.cid&&S.customers[s.cid]){const c=clone(S.customers[s.cid]);c.log=(c.log||[]).filter(e=>e.id!==id);saveCustomer(c)}
+  closeSheet();render();toast('Sale undone');
+}
+function custSheet(id){
+  const c=id?S.customers[id]:{id:'c'+uid(),name:'',phone:'',limit:num(S.settings.tabLimit),log:[]};const b=id?bal(c):0;
+  const log=(c.log||[]).slice().sort((a,b)=>b.ts-a.ts).slice(0,30);
+  openSheet(head(id?esc(c.name):'Add a friend')+(id?`<div class="big ${b>num(c.limit)?'warn':''}">${fU(b)}</div><div class="mute">${fL(toL(b))} · limit ${fU(num(c.limit))}</div>
+   <div class="card" style="margin-top:12px"><h3>Pay back</h3><div class="seg" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px">${['usd','lbp','whish'].map(k=>`<button data-ppm="${k}" class="${k==='usd'?'on':''}">${MNAME[k]}</button>`).join('')}</div>
+    <label for="pamt" id="pamtL">Amount ($)</label><input id="pamt" inputmode="decimal" placeholder="${b>0?b:0}"><div class="quick"><button data-pall="1">All of it</button></div>
+    <button class="pri" style="margin-top:10px" data-paycust="${esc(c.id)}">Save payment</button></div>
+   <button data-copytab="${esc(c.id)}">Copy WhatsApp reminder</button>`:'')+`
+   <div class="card" style="margin-top:12px"><label for="cn">Name</label><input id="cn" value="${esc(c.name)}"><label for="cp">Phone (optional)</label><input id="cp" inputmode="tel" value="${esc(c.phone||'')}"><label for="cl">Tab limit ($)</label><input id="cl" inputmode="decimal" value="${esc(c.limit)}">
+   <div class="row" style="margin-top:10px"><button class="dark" data-savecust="${esc(c.id)}">Save</button>${id&&b===0?`<button data-delcust="${esc(c.id)}">Remove</button>`:''}</div></div>
+   ${log.length?`<h3>History</h3>${log.map(e=>`<div class="cl"><span class="n">${new Date(e.ts).toLocaleDateString([],{day:'numeric',month:'short'})} ${tm(e.ts)} · ${e.t==='buy'?esc(e.note||'bought'):'paid ('+(MNAME[e.m]||'')+')'}</span><b class="${e.t==='pay'?'good':''}">${e.t==='pay'?'−':'+'}${fU(num(e.u))}</b></div>`).join('')}`:''}`);
+  $('#sheet').dataset.ppm='usd';
+}
+function prodSheet(id){
+  const p=id?S.products[id]:{id:'p'+uid(),name:'',price:'',cost:'',cat:'coffee',stock:null,low:5,active:true,order:prods().length+1};
+  const tr=p.stock!=null&&p.stock!=='';
+  openSheet(head(id?'Edit item':'Add an item')+`<label for="pn">Name</label><input id="pn" value="${esc(p.name)}">
+   <div class="row"><div class="grow"><label for="pp">Price ($)</label><input id="pp" inputmode="decimal" value="${esc(p.price)}"></div><div class="grow"><label for="pc">Your cost ($)</label><input id="pc" inputmode="decimal" value="${esc(p.cost)}"></div></div>
+   <p class="mute" id="pl"></p>
+   <label for="pcat">Group</label><select id="pcat">${Object.entries(CATS).map(([k,n])=>`<option value="${k}" ${p.cat===k?'selected':''}>${n}</option>`).join('')}</select>
+   <label><input type="checkbox" id="ptr" ${tr?'checked':''} style="width:auto;min-height:0"> Count stock for this item</label>
+   <div class="row"><div class="grow"><label for="ps">In stock now</label><input id="ps" inputmode="numeric" value="${esc(tr?p.stock:'')}"></div><div class="grow"><label for="plow">Warn me at</label><input id="plow" inputmode="numeric" value="${esc(p.low??5)}"></div></div>
+   <label><input type="checkbox" id="pact" ${p.active!==false?'checked':''} style="width:auto;min-height:0"> Show on the sell screen</label>
+   <label for="pord">Position on screen (1 = first)</label><input id="pord" inputmode="numeric" value="${esc(p.order??'')}">
+   <div class="row" style="margin-top:14px"><button class="pri" data-saveprod="${esc(p.id)}">Save</button>${id?`<button data-delprod="${esc(p.id)}">Delete</button>`:''}</div>`);
+  const upd=()=>{$('#pl').textContent=`Price in lira: ${fL(toL(num($('#pp').value)))} · profit each: ${fU(num($('#pp').value)-num($('#pc').value))}`};$('#pp').oninput=upd;$('#pc').oninput=upd;upd();
+}
+function delivSheet(id){const p=S.products[id];
+  openSheet(head('Add stock: '+esc(p.name))+`<label for="dq">How many came in?</label><input id="dq" inputmode="numeric"><label for="dc">Cost per piece ($, optional, updates your cost)</label><input id="dc" inputmode="decimal" placeholder="${esc(p.cost)}">
+   <label for="ds">Or set the exact count you have now</label><input id="ds" inputmode="numeric" placeholder="${p.stock!=null&&p.stock!==''?num(p.stock):''}"><button class="pri" style="margin-top:12px" data-savedeliv="${esc(id)}">Save</button>`)}
+function rateSheet(){openSheet(head('Dollar rate')+`<label for="rr">LL for $1</label><input id="rr" inputmode="numeric" value="${esc(S.settings.rate)}"><p class="mute">Prices in lira update right away.</p><button class="pri" data-act="saverate">Save</button>`)}
+function cashoutSheet(){openSheet(head('Take cash out')+`<p class="mute">For buying supplies, paying a bill, or taking money home. It keeps the night count right.</p><div class="seg" style="grid-template-columns:1fr 1fr"><button data-ocur="usd" class="on">Dollars</button><button data-ocur="lbp">Lira</button></div><label for="oa">Amount</label><input id="oa" inputmode="decimal"><label for="ow">What for?</label><input id="ow" placeholder="e.g. bought sugar"><button class="pri" style="margin-top:12px" data-act="saveout">Save</button>`);$('#sheet').dataset.ocur='usd'}
+
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied. Paste it in WhatsApp.')}catch(e){openSheet(head('Copy this')+`<textarea style="width:100%;min-height:160px;font:inherit;padding:10px;border-radius:10px">${esc(t)}</textarea>`)}}
+
+/* ---------- events ---------- */
+document.addEventListener('input',e=>{const pi=e.target.dataset?.pp||e.target.dataset?.pc;if(pi){const f=document.querySelector(`[data-pf="${pi}"]`);if(f)f.textContent=fU(num(document.querySelector(`[data-pp="${pi}"]`).value)-num(document.querySelector(`[data-pc="${pi}"]`).value))}if(e.target.closest('#sheet')&&pay&&['got','newc'].includes(e.target.id))payUpdate()});
+document.addEventListener('change',e=>{if(e.target.id==='cust'&&pay){pay.cid=e.target.value;payUpdate()}});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.view){S.view=d.view;closeSheet();render();scrollTo(0,0);return}
+  if(d.add){const p=S.products[d.add];if(p){const o={...curItems()};o[d.add]=(o[d.add]||0)+1;setItems(o);render()}return}
+  if(d.dec){const o={...curItems()};o[d.dec]=(o[d.dec]||0)-1;setItems(o);render();return}
+  if(d.tb){S.cur=d.tb;LS.set('cur',d.tb);render();return}
+  if(d.act==='emptytable'){setItems({});closeSheet();render();toast('Table emptied');return}
+  if(d.void)return voidSale(d.void);
+  if(d.confirmvoid)return doVoid(d.confirmvoid);
+  if(d.pm){pay.m=d.pm;paySheet();return}
+  if(d.chin){pay.chIn=d.chin;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));payUpdate();return}
+  if(d.got){$('#got').value=d.got;payUpdate();return}
+  if(d.cust)return custSheet(d.cust);
+  if(d.ppm){$('#sheet').dataset.ppm=d.ppm;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('#pamtL').textContent=d.ppm==='lbp'?'Amount (LL)':'Amount ($)';return}
+  if(d.pall){const id=$('[data-paycust]').dataset.paycust;const bb=bal(S.customers[id]);$('#pamt').value=$('#sheet').dataset.ppm==='lbp'?toL(bb):bb;return}
+  if(d.paycust){const c=clone(S.customers[d.paycust]);const pm=$('#sheet').dataset.ppm;const a=num($('#pamt').value);if(a<=0)return toast('Type the amount first');
+    const u=pm==='lbp'?r2(lToU(a)):a;const p={id:uid(),ts:Date.now(),cid:c.id,cn:c.name,m:pm,u,inU:pm==='usd'?a:0,inL:pm==='lbp'?a:0};
+    c.log=c.log||[];c.log.push({t:'pay',ts:p.ts,u,id:p.id,m:pm});saveCustomer(c);ensureMine();S.mine.pays.push(p);saveMine();closeSheet();render();toast(c.name+' paid '+fU(u));return}
+  if(d.copytab){const c=S.customers[d.copytab];return copy(`Hi ${c.name}, your tab at the coffee shop is ${fU(bal(c))} (${fL(toL(bal(c)))}). Pay when you pass by. Thanks!`)}
+  if(d.savecust){const old=S.customers[d.savecust];const c=old?clone(old):{id:d.savecust,log:[]};c.name=$('#cn').value.trim();c.phone=$('#cp').value.trim();c.limit=num($('#cl').value);if(!c.name)return toast('Add a name');saveCustomer(c);closeSheet();render();return}
+  if(d.delcust){put('customers/'+d.delcust,null);closeSheet();render();return}
+  if(d.prod)return prodSheet(d.prod);
+  if(d.saveprod){const old=S.products[d.saveprod];const p=old?clone(old):{id:d.saveprod};p.name=$('#pn').value.trim();if(!p.name)return toast('Add a name');
+    p.price=num($('#pp').value);p.cost=num($('#pc').value);p.cat=$('#pcat').value;p.stock=$('#ptr').checked?num($('#ps').value):null;p.low=num($('#plow').value);p.active=$('#pact').checked;p.order=num($('#pord').value);
+    saveProduct(p);closeSheet();render();toast('Saved');return}
+  if(d.delprod){delete S.cart[d.delprod];put('products/'+d.delprod,null);closeSheet();render();return}
+  if(d.deliv)return delivSheet(d.deliv);
+  if(d.sadj){const p=clone(S.products[d.sadj]);p.stock=num(p.stock)+num(d.n);saveProduct(p);render();return}
+  if(d.savedeliv){const p=clone(S.products[d.savedeliv]);const ex=$('#ds').value,q=num($('#dq').value),c=$('#dc').value;
+    p.stock=ex!==''?num(ex):num(p.stock)+q;if(c!=='')p.cost=num(c);saveProduct(p);closeSheet();render();toast('Stock: '+p.stock);return}
+  if(d.ocur){$('#sheet').dataset.ocur=d.ocur;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return}
+  if(d.rep){S.rep=d.rep;render();return}
+  switch(d.act){
+    case 'x':closeSheet();break;
+    case 'clear':if(S.cur==='counter'){S.cart={};render()}else openSheet(head('Empty '+esc(tName(S.cur))+'?')+'<p>This removes everything on the table without a sale. Use it only if the order was a mistake.</p><div class="row"><button class="pri" data-act="emptytable">Yes, empty it</button><button data-act="x">No</button></div>');break;
+    case 'pay':pay=null;paySheet();break;
+    case 'done':if(!b.disabled)completeSale();break;
+    case 'newcust':custSheet(null);break;
+    case 'newprod':prodSheet(null);break;
+    case 'saverate':{const v=num($('#rr').value);if(v>0){S.settings={...S.settings,rate:v};saveSettings();closeSheet();render();toast('Rate saved')}break}
+    case 'savesettings':{S.settings={...S.settings,rate:num($('#sRate').value)||S.settings.rate,round:num($('#sRound').value),daily:num($('#sDaily').value),tabLimit:num($('#sTab').value),tables:Math.max(0,Math.min(40,Math.round(num($('#sTables').value))))};saveSettings();document.activeElement.blur();render();toast('Settings saved');break}
+    case 'savecount':{const c={...(S.count||{}),openU:$('#openU').value,openL:$('#openL').value,cntU:$('#cntU').value,cntL:$('#cntL').value,ts:Date.now()};put('counts/'+S.day,c);document.activeElement.blur();render();toast('Count saved');break}
+    case 'saveprices':{let n=0;document.querySelectorAll('[data-pp]').forEach(i=>{const id=i.dataset.pp,p=S.products[id];if(!p)return;const pc=document.querySelector(`[data-pc="${id}"]`);const np=num(i.value),nc=num(pc.value);if(np!==num(p.price)||nc!==num(p.cost)){const q=clone(p);q.price=np;q.cost=nc;saveProduct(q);n++}});document.activeElement.blur();render();toast(n?n+' item'+(n>1?'s':'')+' updated':'Nothing changed');break}
+    case 'cashout':cashoutSheet();break;
+    case 'connect':{b.disabled=true;b.textContent='Connecting…';tryConnect($('#cUrl').value,$('#cKey').value).then(err=>{if(err){$('#cErr').textContent=err;b.disabled=false;b.textContent='Connect'}else{closeSheet();render();toast('Connected to the sheet')}});break}
+    case 'copyjoin':copy(setupLink());break;
+    case 'syncnow':sync().then(()=>{render();toast(syncText())});break;
+    case 'unlink':openSheet(head('Disconnect this device?')+'<p>This device stops syncing. The sheet keeps all the data.</p><div class="row"><button class="pri" data-act="unlink2">Disconnect</button><button data-act="x">Cancel</button></div>');break;
+    case 'unlink2':cfg=null;LS.del('cfg');closeSheet();render();break;
+    case 'starter':STARTER.forEach(([name,price,cost,cat,stock],i)=>saveProduct({id:'p'+uid(),name,price,cost,cat,stock,low:5,active:true,order:i+1}));render();toast('Starter menu added. Change prices in Setup.');break;
+    case 'saveout':{const a=num($('#oa').value);if(a<=0){toast('Type the amount');break}ensureMine();S.mine.outs.push({id:uid(),ts:Date.now(),a,cur:$('#sheet').dataset.ocur,why:$('#ow').value.trim()});saveMine();closeSheet();render();break}
+    case 'copyday':{const T=dayTotals(todayDocs()),c=S.count||{};copy(`Shop ${S.day}\nSales: ${fU(T.sales)} (${T.n})\nWhish: ${fU(T.whish+T.payWhish)}\nOn tabs: ${fU(T.tab)}\nCounted: ${c.cntU?fU(num(c.cntU)):'-'} + ${c.cntL?fL(num(c.cntL)):'-'}`);break}
+  }
+});
+$('#rateBtn').addEventListener('click',rateSheet);
+
+derive();render();if(cfg)sync();joinFromHash();if(!cfg&&!Object.keys(store).length&&!location.hash)setTimeout(welcomeSheet,300);
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
