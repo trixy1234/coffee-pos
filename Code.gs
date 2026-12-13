@@ -1,7 +1,8 @@
 // Coffee shop POS - Google Sheet backend.
-// 1) Change the PIN below to your own number.  2) Deploy > New deployment > Web app,
-//    Execute as: Me, Who has access: Anyone.  3) Copy the Web app URL into the POS app.
-const PIN = '1234';
+// Deploy > New deployment > Web app, Execute as: Me, Who has access: Anyone.
+// Then copy the Web app URL into the POS app. Keep that URL private.
+// Optional: put a PIN between the quotes for extra safety, e.g. '4821'.
+const PIN = '';
 
 function doPost(e) {
   let body = {};
@@ -15,7 +16,7 @@ function doGet(e) {
 }
 
 function run(b) {
-  if (String(b.key || '') !== String(PIN)) return out({ ok: false, error: 'bad_key' });
+  if (PIN && String(b.key || '') !== String(PIN)) return out({ ok: false, error: 'bad_key' });
   const ops = Array.isArray(b.ops) ? b.ops : [];
   const since = Number(b.since || 0);
   const cache = CacheService.getScriptCache();

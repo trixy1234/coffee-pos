@@ -191,9 +191,8 @@ function saveSettings(){put('shop/settings',S.settings)}
 async function tryConnect(url,key){
   url=String(url||'').trim();key=String(key||'').trim();
   if(!/^https:\/\/script\.google(usercontent)?\.com\/|^http:\/\/localhost:/.test(url))return 'That link does not look right. It should start with https://script.google.com/';
-  if(!key)return 'Type the shop PIN.';
   const old=cfg;cfg={url,key};
-  try{await call({ops:[],since:0,daysFrom:daysFrom()})}catch(e){cfg=old;return e.code==='bad_key'?'Wrong PIN. Use the same PIN you typed in the script.':'Could not reach the sheet. Check the link and the internet.'}
+  try{await call({ops:[],since:0,daysFrom:daysFrom()})}catch(e){cfg=old;return e.code==='bad_key'?'Wrong PIN. Use the same PIN that is in the sheet script.':'Could not reach the sheet. Check the link and the internet.'}
   LS.set('cfg',cfg);since=0;LS.set('since',0);
   // anything made on this device before connecting goes up to the sheet
   if(!old)for(const k in store)if(!pending(k))outbox.push({path:k,op:'set',data:clone(store[k])});
@@ -333,7 +332,7 @@ async function loadReport(){
 }
 
 function connectForm(){return `<label for="cUrl">Sheet link (from Deploy in Apps Script)</label><input id="cUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
-  <label for="cKey">Shop PIN</label><input id="cKey" inputmode="numeric" autocomplete="off"><p id="cErr" class="warn"></p><button class="pri" data-act="connect">Connect</button>`}
+  <label for="cKey">PIN (leave empty if you did not set one)</label><input id="cKey" inputmode="numeric" autocomplete="off"><p id="cErr" class="warn"></p><button class="pri" data-act="connect">Connect</button>`}
 function welcomeSheet(){openSheet(head('Welcome')+`<p>Connect this device to your shop's Google Sheet so all devices share the same sales. If you have a setup link from another device, just open that link instead.</p>${connectForm()}<div class="hr"></div><button data-act="x">Skip, use this device only for now</button>`)}
 const STARTER=[['Lebanese coffee',1,0.25,'coffee',null],['Nescafe',1,0.3,'coffee',null],['Argile',5,1.5,'argile',null],['Argile head change',2,0.5,'argile',null],['Chips',0.75,0.45,'snack',0],['Water',0.5,0.25,'drink',0],['Cake slice',1.5,0.7,'snack',0]];
 function vSetup(){
